@@ -387,7 +387,11 @@ cdef class JSONField(AbstractField):
 
     cdef object get(self, OGRFeatureH feature, int i, object kwds):
         val = OGR_F_GetFieldAsString(feature, i)
-        return json.loads(val)
+
+        try:
+            return json.loads(val)
+        except json.JSONDecodeError:
+            return val
 
     cdef set(self, OGRFeatureH feature, int i, object value, object kwds):
         value_b = json.dumps(value).encode("utf-8")
