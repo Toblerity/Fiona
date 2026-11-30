@@ -140,3 +140,15 @@ def test_dst_crs_epsg3857(path_coutwildrnp_shp):
     )
     assert result.exit_code == 0
     assert result.output.count('"Feature"') == 67
+
+
+def test_bbox_bounds_crs(path_coutwildrnp_shp):
+    """Issue #434: filter with a bounding box in a different CRS."""
+    runner = CliRunner()
+    result = runner.invoke(
+        main_group,
+        ["cat", path_coutwildrnp_shp, "--bbox", "-109,37,-107,39",
+         "--bounds-crs", "EPSG:4326"],
+        catch_exceptions=False)
+    assert result.exit_code == 0
+    assert result.output.count('"Feature"') == 19

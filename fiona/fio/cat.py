@@ -7,7 +7,7 @@ import click
 import cligj
 
 import fiona
-from fiona.transform import transform_geom
+from fiona.transform import transform, transform_geom
 from fiona.model import Feature, ObjectEncoder
 from fiona.fio import options, with_context_env
 from fiona.fio.helpers import recursive_round
@@ -45,6 +45,15 @@ warnings.simplefilter("default")
     help="filter for features intersecting a bounding box",
 )
 @click.option(
+    "--bounds-crs",
+    "bounds_crs",
+    default=None,
+    metavar="CRS",
+    help="CRS of the bounding box provided by --bbox. If not given, "
+    "the bounding box is assumed to be in the dataset's CRS. The "
+    "bounding box is transformed to the dataset CRS before filtering.",
+)
+@click.option(
     "--where",
     default=None,
     help="attribute filter using SQL where clause",
@@ -68,6 +77,7 @@ def cat(
     dst_crs,
     use_rs,
     bbox,
+    bounds_crs,
     where,
     cut_at_antimeridian,
     layer,
@@ -107,7 +117,12 @@ def cat(
         for i, path in enumerate(files, 1):
             for lyr in layer[str(i)]:
                 with fiona.open(path, layer=lyr, **open_options) as src:
-                    for i, feat in src.items(bbox=bbox, where=where):
+                    item_bbox = bbox
+                    if bbox and bounds_crs:
+                        w, s, e, n = bbox
+                        xs, ys = transform(bounds_crs, src.crs, [w, e], [s, n])
+                        item_bbox = (min(xs), min(ys), max(xs), max(ys))
+                    for i, feat in src.items(bbox=item_bbox, where=where):
                         geom = feat.geometry
 
                         if dst_crs:
