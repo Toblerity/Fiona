@@ -7,7 +7,7 @@ import click
 import cligj
 
 import fiona
-from fiona.transform import transform_geom
+from fiona.transform import transform, transform_geom
 from fiona.model import Feature, ObjectEncoder
 from fiona.fio import options, with_context_env
 from fiona.fio.helpers import recursive_round
@@ -45,6 +45,15 @@ warnings.simplefilter("default")
     help="filter for features intersecting a bounding box",
 )
 @click.option(
+    "--bbox-crs",
+    "--bbox_crs",
+    default=None,
+    metavar="CRS",
+    help="CRS in which the --bbox coordinates are expressed. If given, "
+    "the bounding box is transformed to the source dataset's CRS before "
+    "filtering (like ogr2ogr -spat_srs). Defaults to the source CRS.",
+)
+@click.option(
     "--where",
     default=None,
     help="attribute filter using SQL where clause",
@@ -68,6 +77,7 @@ def cat(
     dst_crs,
     use_rs,
     bbox,
+    bbox_crs,
     where,
     cut_at_antimeridian,
     layer,
@@ -107,7 +117,15 @@ def cat(
         for i, path in enumerate(files, 1):
             for lyr in layer[str(i)]:
                 with fiona.open(path, layer=lyr, **open_options) as src:
-                    for i, feat in src.items(bbox=bbox, where=where):
+                    item_bbox = bbox
+                    if bbox and bbox_crs:
+                        # Reproject the filter bbox from bbox_crs to the
+                        # source dataset's CRS (like ogr2ogr -spat_srs).
+                        w, s, e, n = bbox
+                        xs, ys = transform(bbox_crs, src.crs, [w, e], [s, n])
+                        item_bbox = (min(xs), min(ys), max(xs), max(ys))
+
+                    for i, feat in src.items(bbox=item_bbox, where=where):
                         geom = feat.geometry
 
                         if dst_crs:
