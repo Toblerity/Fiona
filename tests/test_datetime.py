@@ -854,3 +854,31 @@ def test_property_setter_lookup(tmp_path):
         assert colxn.schema["properties"]["when"] == "date"
         feat = next(colxn)
         assert feat.properties["when"] == "2024-04-15"
+
+
+@pytest.mark.parametrize("driver", ["ESRI Shapefile", "GPKG"])
+def test_property_setter_not_shared_between_fields_of_same_value_type(tmp_path, driver):
+    """A date field must not decide how the following str field is written."""
+    path = tmp_path / "test.shp" if driver == "ESRI Shapefile" else tmp_path / "test.gpkg"
+    feat = Feature.from_dict(
+        {
+            "properties": {"when": "2026-03-02", "clock": "18:00:00"},
+            "geometry": {"type": "Point", "coordinates": [0, 0]},
+        }
+    )
+    with fiona.open(
+        path,
+        "w",
+        driver=driver,
+        crs="EPSG:4326",
+        schema={
+            "geometry": "Point",
+            "properties": {"when": "date", "clock": "str:10"},
+        },
+    ) as colxn:
+        colxn.writerecords([feat])
+
+    with fiona.open(path) as colxn:
+        feat = next(colxn)
+        assert feat.properties["when"] == "2026-03-02"
+        assert feat.properties["clock"] == "18:00:00"
