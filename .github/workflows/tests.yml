@@ -39,24 +39,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.9', '3.10', '3.11', '3.12']
-        gdal-version: ['3.9.3']
+        python-version: ['3.12', '3.13', '3.14']
+        gdal-version: ['3.12.4']
         include:
-          - python-version: '3.8'
-            gdal-version: '3.4.3'
-          - python-version: '3.9'
-            gdal-version: '3.5.3'
-          - python-version: '3.10'
-            gdal-version: '3.6.4'
-          - python-version: '3.11'
-            gdal-version: '3.7.3'
+          - python-version: '3.14'
+            gdal-version: 'latest'
           - python-version: '3.12'
-            gdal-version: '3.8.4'
+            gdal-version: '3.11.5'
           - python-version: '3.12'
-            gdal-version: '3.9.3'
+            gdal-version: '3.10.3'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Update
         run: |
@@ -95,15 +89,14 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        os: [macos-15]
-        python-version: ['3.9', '3.10', '3.11', '3.12']
+        os: [macos-15-intel, macos-15, windows-latest]
+        python-version: ['3.12', '3.13', '3.14']
         include:
           - os: ubuntu-latest
             python-version: '*'
-          - os: windows-latest
-            python-version: '3.12'
+  
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Conda
         uses: mamba-org/setup-micromamba@v1
@@ -115,25 +108,25 @@ jobs:
           environment-name: test
           create-args: >-
             python=${{ matrix.python-version }}
-            libgdal=3.9
-            geos>=3.12
+            libgdal
+            geos
             cython=3
             numpy
 
       - name: Install Env
-        if: matrix.os != 'windows-latest'
+#        if: matrix.os != 'windows-latest'
         shell: bash -l {0}
         run: |
           micromamba run -n test python -m pip install -e . --no-use-pep517 || micromamba run -n test python -m pip install -e .
           micromamba run -n test python -m pip install -r requirements-dev.txt
 
-      - name: Install Env (Windows)
-        if: matrix.os == 'windows-latest'
-        shell: bash -l {0}
-        run: |
-          GDAL_VERSION="3.9.3" micromamba run -n test python setup.py build_ext -I"$MAMBA_ROOT_PREFIX/envs/test/Library/include" -lgdal -L"$MAMBA_ROOT_PREFIX/envs/test/Library/lib" install
-          micromamba run -n test python -m pip install -r requirements-dev.txt
-          rm -rf fiona
+#      - name: Install Env (Windows)
+#        if: matrix.os == 'windows-latest'
+#        shell: bash -l {0}
+#        run: |
+#          GDAL_VERSION="3.9.3" micromamba run -n test python setup.py build_ext -I"$MAMBA_ROOT_PREFIX/envs/test/Library/include" -lgdal -L"$MAMBA_ROOT_PREFIX/envs/test/Library/lib" install
+#          micromamba run -n test python -m pip install -r requirements-dev.txt
+#          rm -rf fiona
 
       - name: Check and Log Environment
         shell: bash -l {0}
@@ -141,20 +134,7 @@ jobs:
           micromamba run -n test python -V
           micromamba info
 
-      - name: Test with Coverage (Ubuntu)
-        if: matrix.os == 'ubuntu-latest'
-        shell: bash -l {0}
-        run: |
-          micromamba run -n test python -m pytest -v -m "not wheel" -rxXs --cov fiona --cov-report term-missing
-
-      - name: Test with Coverage (Windows)
-        if: matrix.os == 'windows-latest'
-        shell: bash -l {0}
-        run: |
-          micromamba run -n test python -m pytest -v -m "not wheel" -rxXs --cov fiona --cov-report term-missing
-
-      - name: Test with Coverage (OSX)
-        if: "${{matrix.os}} == 'macos-15'"
+      - name: Test with Coverage
         shell: bash -l {0}
         run: |
           micromamba run -n test python -m pytest -v -m "not wheel" -rxXs --cov fiona --cov-report term-missing
