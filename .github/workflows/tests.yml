@@ -94,39 +94,38 @@ jobs:
         include:
           - os: ubuntu-latest
             python-version: '*'
-  
+          - os: windows-latest
+            python-version: '3.14'
     steps:
       - uses: actions/checkout@v7
 
       - name: Setup Conda
-        uses: mamba-org/setup-micromamba@v1
+        uses: mamba-org/setup-micromamba@v3
         with:
-          micromamba-version: '1.5.10-0'
           init-shell: >-
             bash
-            powershell
           environment-name: test
           create-args: >-
             python=${{ matrix.python-version }}
-            libgdal
+            libgdal=3.13
             geos
             cython=3
             numpy
 
       - name: Install Env
-#        if: matrix.os != 'windows-latest'
+        if: matrix.os != 'windows-latest'
         shell: bash -l {0}
         run: |
-          micromamba run -n test python -m pip install -e . --no-use-pep517 || micromamba run -n test python -m pip install -e .
+          micromamba run -n test python -m pip install -e . || micromamba run -n test python -m pip install -e .
           micromamba run -n test python -m pip install -r requirements-dev.txt
 
-#      - name: Install Env (Windows)
-#        if: matrix.os == 'windows-latest'
-#        shell: bash -l {0}
-#        run: |
-#          GDAL_VERSION="3.9.3" micromamba run -n test python setup.py build_ext -I"$MAMBA_ROOT_PREFIX/envs/test/Library/include" -lgdal -L"$MAMBA_ROOT_PREFIX/envs/test/Library/lib" install
-#          micromamba run -n test python -m pip install -r requirements-dev.txt
-#          rm -rf fiona
+      - name: Install Env (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: bash -l {0}
+        run: |
+          GDAL_VERSION="3.13.0" micromamba run -n test python setup.py build_ext -I"$MAMBA_ROOT_PREFIX/envs/test/Library/include" -lgdal -L"$MAMBA_ROOT_PREFIX/envs/test/Library/lib" install
+          micromamba run -n test python -m pip install -r requirements-dev.txt
+          rm -rf fiona
 
       - name: Check and Log Environment
         shell: bash -l {0}
