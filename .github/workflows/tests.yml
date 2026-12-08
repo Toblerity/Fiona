@@ -95,7 +95,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        os: [macos-13, macos-14]
+        os: [macos-15]
         python-version: ['3.9', '3.10', '3.11', '3.12']
         include:
           - os: ubuntu-latest
@@ -154,7 +154,7 @@ jobs:
           micromamba run -n test python -m pytest -v -m "not wheel" -rxXs --cov fiona --cov-report term-missing
 
       - name: Test with Coverage (OSX)
-        if: "${{matrix.os}} == 'macos-13' || ${{matrix.os}} == 'macos-14'"
+        if: "${{matrix.os}} == 'macos-15'"
         shell: bash -l {0}
         run: |
           micromamba run -n test python -m pytest -v -m "not wheel" -rxXs --cov fiona --cov-report term-missing
