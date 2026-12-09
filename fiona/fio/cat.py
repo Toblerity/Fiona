@@ -7,13 +7,42 @@ import click
 import cligj
 
 import fiona
-from fiona.transform import transform_geom
+from fiona.transform import transform, transform_geom
 from fiona.model import Feature, ObjectEncoder
 from fiona.fio import options, with_context_env
 from fiona.fio.helpers import recursive_round
 from fiona.errors import AttributeFilterError
 
 warnings.simplefilter("default")
+
+
+def _transform_bbox(bbox, src_crs, dst_crs):
+    """Transform a bounding box from src_crs to dst_crs.
+
+    The bounding box edges are sampled at 21 evenly spaced points and
+    transformed in one batch. The min/max of the transformed points define
+    the new bounding box.
+    """
+    xs = []
+    ys = []
+    minx, miny, maxx, maxy = bbox
+
+    # Sample the four edges, including endpoints.
+    for i in range(21):
+        t = i / 20.0
+        # bottom and top edges
+        xs.append(minx + t * (maxx - minx))
+        ys.append(miny)
+        xs.append(minx + t * (maxx - minx))
+        ys.append(maxy)
+        # left and right edges
+        xs.append(minx)
+        ys.append(miny + t * (maxy - miny))
+        xs.append(maxx)
+        ys.append(miny + t * (maxy - miny))
+
+    xs, ys = transform(src_crs, dst_crs, xs, ys)
+    return min(xs), min(ys), max(xs), max(ys)
 
 
 # Cat command
@@ -45,6 +74,11 @@ warnings.simplefilter("default")
     help="filter for features intersecting a bounding box",
 )
 @click.option(
+    "--bbox-crs",
+    default=None,
+    help="the CRS of the bounding box given with --bbox, default is the CRS of the input datasets",
+)
+@click.option(
     "--where",
     default=None,
     help="attribute filter using SQL where clause",
@@ -68,6 +102,7 @@ def cat(
     dst_crs,
     use_rs,
     bbox,
+    bbox_crs,
     where,
     cut_at_antimeridian,
     layer,
@@ -107,7 +142,12 @@ def cat(
         for i, path in enumerate(files, 1):
             for lyr in layer[str(i)]:
                 with fiona.open(path, layer=lyr, **open_options) as src:
-                    for i, feat in src.items(bbox=bbox, where=where):
+                    if bbox is not None and bbox_crs is not None:
+                        src_bbox = _transform_bbox(bbox, bbox_crs, src.crs)
+                    else:
+                        src_bbox = bbox
+
+                    for i, feat in src.items(bbox=src_bbox, where=where):
                         geom = feat.geometry
 
                         if dst_crs:

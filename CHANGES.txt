@@ -3,6 +3,14 @@ Changes
 
 All issue numbers are relative to https://github.com/Toblerity/Fiona/issues.
 
+1.10.2 (TBD)
+------------
+
+New features:
+
+- The fio cat command has a new --bbox-crs option, making it possible to
+  provide the --bbox in a CRS other than that of the input datasets (#434).
+
 1.10.1 (2024-09-16)
 -------------------
 

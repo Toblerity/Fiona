@@ -4,6 +4,7 @@
 from click.testing import CliRunner
 
 from fiona.fio.main import main_group
+from fiona.transform import transform
 
 
 def test_one(path_coutwildrnp_shp):
@@ -35,6 +36,32 @@ def test_bbox_yes(path_coutwildrnp_shp):
     result = runner.invoke(
         main_group,
         ['cat', path_coutwildrnp_shp, '--bbox', '-109,37,-107,39'],
+        catch_exceptions=False)
+    assert result.exit_code == 0
+    assert result.output.count('"Feature"') == 19
+
+
+def test_bbox_crs_yes(path_coutwildrnp_shp):
+    runner = CliRunner()
+    xs, ys = transform('EPSG:4326', 'EPSG:3857', [-109, -107], [37, 39])
+    bbox = ",".join(map(str, [xs[0], ys[0], xs[1], ys[1]]))
+    result = runner.invoke(
+        main_group,
+        ['cat', path_coutwildrnp_shp, '--bbox', bbox,
+         '--bbox-crs', 'EPSG:3857'],
+        catch_exceptions=False)
+    assert result.exit_code == 0
+    assert result.output.count('"Feature"') == 19
+
+
+def test_bbox_crs_with_dst_crs(path_coutwildrnp_shp):
+    runner = CliRunner()
+    xs, ys = transform('EPSG:4326', 'EPSG:3857', [-109, -107], [37, 39])
+    bbox = ",".join(map(str, [xs[0], ys[0], xs[1], ys[1]]))
+    result = runner.invoke(
+        main_group,
+        ['cat', path_coutwildrnp_shp, '--bbox', bbox,
+         '--bbox-crs', 'EPSG:3857', '--dst-crs', 'EPSG:3857'],
         catch_exceptions=False)
     assert result.exit_code == 0
     assert result.output.count('"Feature"') == 19
