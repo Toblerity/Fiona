@@ -40,10 +40,12 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
-        gdal-version: ['3.12.4']
+        gdal-version: ['3.13.3']
         include:
           - python-version: '3.15'
             gdal-version: 'latest'
+          - python-version: '3.15'
+            gdal-version: '3.12.4'
           - python-version: '3.14'
             gdal-version: '3.11.5'
           - python-version: '3.13'
@@ -87,15 +89,11 @@ jobs:
     name: Conda | ${{ matrix.os }} | python=${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-latest]
+        os: [macos-15, windows-latest]
         python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
-        include:
-          - os: macos-15-intel
-            python-version: 3.15
-          - os: windows-latest
-            python-version: '3.15'
+        gdal-version: ['3.13.3']
     steps:
       - uses: actions/checkout@v7
 
@@ -107,7 +105,7 @@ jobs:
           environment-name: test
           create-args: >-
             python=${{ matrix.python-version }}
-            libgdal=3.13
+            libgdal=${{ matrix.gdal-version }}
             geos
             cython=3
             numpy
