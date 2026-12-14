@@ -309,6 +309,9 @@ cdef extern from "ogr_srs_api.h" nogil:
                                 char ** ppszReturn,
                                 const char* const* papszOptions)
     void OSRGetPROJVersion	(int *pnMajor, int *pnMinor, int *pnPatch)
+    double OSRGetCoordinateEpoch(OGRSpatialReferenceH hSRS)
+    void OSRSetCoordinateEpoch(OGRSpatialReferenceH hSRS, float epoch)
+    int OSRIsDynamic(OGRSpatialReferenceH hSRS)
 
 cdef extern from "gdal.h" nogil:
 

@@ -63,16 +63,24 @@ cdef class CRS:
     mappings, PROJ strings, or WKT strings to the from_epsg, from_dict,
     from_string, or from_wkt static methods.
 
+    Attributes
+    ----------
+    coord_epoch : str
+        The coordinate epoch of a specific observation or dataset within
+        a time-dependent, dynamic, reference system. It is not
+        necessarily the date of data collection. This attribute is not
+        preserved when a CRS is copied or serialized to WKT or PROJ4.
+
     Examples
     --------
-
-    The from_dict method takes PROJ parameters as keyword arguments.
-
-    >>> crs = CRS.from_dict(proj="aea")
 
     EPSG codes may be used with the from_epsg method.
 
     >>> crs = CRS.from_epsg(3005)
+
+    The from_dict method takes PROJ parameters as keyword arguments.
+
+    >>> crs = CRS.from_dict(proj="aea")
 
     The from_string method takes a variety of input.
 
@@ -106,6 +114,18 @@ cdef class CRS:
             self._data = tmp.data
             self._epsg = tmp._epsg
 
+    def _get_coord_epoch(self):
+        return str(OSRGetCoordinateEpoch(self._osr))
+
+    def _set_coord_epoch(self, epoch):
+        return OSRSetCoordinateEpoch(self._osr, float(epoch))
+
+    coord_epoch = property(
+        _get_coord_epoch,
+        _set_coord_epoch, 
+        "A coordinate epoch associated with the CRS for a specific observation or dataset."
+    )
+
     @property
     def data(self):
         """A PROJ4 dict representation of the CRS.
@@ -113,6 +133,12 @@ cdef class CRS:
         if not self._data:
             self._data = self.to_dict()
         return self._data
+
+    @property
+    def is_dynamic(self):
+        """True if the CRS may change with time, with a coordinate epoch
+        as qualifier."""
+        return OSRIsDynamic(self._osr)
 
     @property
     def is_valid(self):

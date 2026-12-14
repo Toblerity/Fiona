@@ -185,3 +185,16 @@ AUTHORITY["EPSG","5713"]]]
 """
     val = crs.CRS.from_wkt(wkt)
     assert val.wkt.startswith("COMPD_CS")
+
+
+def test_is_dynamic():
+    """Discriminate between dynamic and static CRS."""
+    assert crs.CRS.from_epsg(9990).is_dynamic
+    assert not crs.CRS.from_epsg(26913).is_dynamic
+
+
+def test_from_epsg_coord_epoch():
+    """Coordinate epoch round trip is correct."""
+    obj = crs.CRS.from_epsg(9990)
+    obj.coord_epoch = "2026.12"
+    assert obj.coord_epoch == "2026.12"
