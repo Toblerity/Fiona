@@ -187,14 +187,34 @@ AUTHORITY["EPSG","5713"]]]
     assert val.wkt.startswith("COMPD_CS")
 
 
-def test_is_dynamic():
+@pytest.mark.parametrize(
+    ["code", "test"],
+    [(9990, True), (26913, False)]
+)
+def test_is_dynamic(code, test):
     """Discriminate between dynamic and static CRS."""
-    assert crs.CRS.from_epsg(9990).is_dynamic
-    assert not crs.CRS.from_epsg(26913).is_dynamic
+    assert crs.CRS.from_epsg(code).is_dynamic == test
 
 
-def test_from_epsg_coord_epoch():
+def test_get_coord_epoch_none():
+    """Expect no coordinate epoch on a new CRS."""
+    obj = crs.CRS.from_epsg(9990)
+    assert obj.get_coord_epoch() is None
+
+
+def test_round_trip_coord_epoch():
     """Coordinate epoch round trip is correct."""
     obj = crs.CRS.from_epsg(9990)
-    obj.coord_epoch = "2026.12"
-    assert obj.coord_epoch == "2026.12"
+    obj.set_coord_epoch(2026.9)
+    assert obj.get_coord_epoch() == 2026.9
+
+
+@pytest.mark.parametrize(
+    ["value", "error"],
+    [("lol", ValueError), ({}, TypeError)]
+)
+def test_set_coord_epoch_error(value, error):
+    """Advertised exceptions are raised when the input won't float."""
+    obj = crs.CRS.from_epsg(9990)
+    with pytest.raises(error):
+        obj.set_coord_epoch(value)

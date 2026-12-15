@@ -60,16 +60,14 @@ cdef class CRS:
 
     CRS objects may be created by passing PROJ parameters as keyword
     arguments to the standard constructor or by passing EPSG codes, PROJ
-    mappings, PROJ strings, or WKT strings to the from_epsg, from_dict,
-    from_string, or from_wkt static methods.
+    mappings, PROJ strings, or WKT strings to the from_epsg(),
+    from_dict(), from_string(), or from_wkt() static methods.
 
-    Attributes
-    ----------
-    coord_epoch : str
-        The coordinate epoch of a specific observation or dataset within
-        a time-dependent, dynamic, reference system. It is not
-        necessarily the date of data collection. This attribute is not
-        preserved when a CRS is copied or serialized to WKT or PROJ4.
+    A coordinate epoch may also be attached to a CRS.  This is the
+    coordinate epoch of a specific observation or dataset within
+    a time-dependent, dynamic, reference system. It is not necessarily
+    the date of data collection. This attribute is not preserved when
+    a CRS is copied or serialized to WKT or PROJ4.
 
     Examples
     --------
@@ -114,17 +112,33 @@ cdef class CRS:
             self._data = tmp.data
             self._epsg = tmp._epsg
 
-    def _get_coord_epoch(self):
-        return str(OSRGetCoordinateEpoch(self._osr))
+    def get_coord_epoch(self):
+        """Get the coordinate epoch that may be attached to the CRS.
 
-    def _set_coord_epoch(self, epoch):
+        The coordinate epoch is expressed as a decimal year.
+
+        Returns
+        -------
+        float or None
+
+        """
+        return OSRGetCoordinateEpoch(self._osr) or None
+
+    def set_coord_epoch(self, epoch):
+        """Attach a coordinate epoch.
+
+        Parameters
+        ----------
+        epoch: float
+            Coordinate epoch expressed as a decimal year.
+
+        Raises
+        ------
+        TypeError or ValueError
+            If epoch can not be converted to a float.
+
+        """
         return OSRSetCoordinateEpoch(self._osr, float(epoch))
-
-    coord_epoch = property(
-        _get_coord_epoch,
-        _set_coord_epoch, 
-        "A coordinate epoch associated with the CRS for a specific observation or dataset."
-    )
 
     @property
     def data(self):
