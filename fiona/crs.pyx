@@ -85,6 +85,7 @@ cdef class CRS:
     >>> crs = CRS.from_string("EPSG:3005")
 
     """
+
     def __init__(self, initialdata=None, **kwargs):
         """Make a CRS from a PROJ dict or mapping.
 
@@ -527,8 +528,8 @@ cdef class CRS:
         cdef int *confidences = NULL
         cdef int num_matches = 0
         cdef int i = 0
-        cdef char *c_code = NULL
-        cdef char *c_name = NULL
+        cdef const char *c_code = NULL
+        cdef const char *c_name = NULL
 
         results = defaultdict(list)
 
@@ -624,7 +625,8 @@ cdef class CRS:
         else:
             osr_set_traditional_axis_mapping_strategy(obj._osr)
             obj._epsg = code
-            return obj
+
+        return obj
 
     @staticmethod
     def from_proj4(proj):
@@ -1000,8 +1002,8 @@ cdef class CRS:
         cdef int *confidences = NULL
         cdef int num_matches = 0
         cdef int i = 0
-        cdef char *c_code = NULL
-        cdef char *c_name = NULL
+        cdef const char *c_code = NULL
+        cdef const char *c_name = NULL
 
         results = defaultdict(list)
 

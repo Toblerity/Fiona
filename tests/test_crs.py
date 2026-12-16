@@ -5,8 +5,10 @@ import pytest
 from .conftest import requires_gdal33
 
 from fiona import crs
+from fiona.crs import CRS
 from fiona.env import Env
 from fiona.errors import CRSError, FionaDeprecationWarning
+from fiona.transform import transform
 
 
 def test_proj_keys():
@@ -218,3 +220,22 @@ def test_set_coord_epoch_error(value, error):
     obj = crs.CRS.from_epsg(9990)
     with pytest.raises(error):
         obj.set_coord_epoch(value)
+
+
+def test_transform_coord_epoch_noop():
+    crs_1 = CRS.from_epsg(7844)
+    crs_2 = CRS.from_epsg(9000)
+    crs_2.set_coord_epoch(2020.0)
+    ([x], [y]) = transform(crs_1, crs_2, [150.0], [-30.0])
+    assert x == pytest.approx(150, abs=1e-10)
+    assert y == pytest.approx(-30, abs=1e-10)
+
+
+@pytest.mark.xfail(reason="Coordinate shift not applied for unknown reason")
+def test_transform_coord_epoch():
+    crs_1 = CRS.from_epsg(7844)
+    crs_2 = CRS.from_epsg(9000)
+    crs_2.set_coord_epoch(2030.0)
+    ([x], [y]) = transform(crs_1, crs_2, [150.0], [-30.0])
+    assert y == pytest.approx(-29.9999950478, abs=1e-10)
+    assert x == pytest.approx(150.0000022212, abs=1e-10)
