@@ -408,10 +408,10 @@ dict with items having the same order as the fields in the data file.
 Keeping Schemas Simple
 ----------------------
 
-Fiona takes a less is more approach to record types and schemas. Data about
-record types is structured as closely to data about records as can be done.
-Modulo a record's 'id' key, the keys of a schema mapping are the same as the
-keys of the collection's record mappings.
+A collection's schema and its records share the top-level keys ``geometry``
+and ``properties``. The schema describes the types, while each record holds
+the actual geometry and property values. A record has one additional
+top-level key, ``id``, which identifies it within the collection.
 
 .. code-block:: pycon
 
