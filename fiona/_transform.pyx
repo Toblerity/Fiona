@@ -9,10 +9,9 @@ import warnings
 from collections import UserDict
 
 from fiona cimport _cpl, _csl, _geometry
-from fiona.crs cimport OGRSpatialReferenceH, osr_set_traditional_axis_mapping_strategy
-
+from fiona._env import get_gdal_version_tuple
 from fiona.compat import DICT_TYPES
-from fiona.crs cimport CRS
+from fiona.crs cimport CRS, OGRSpatialReferenceH, osr_set_traditional_axis_mapping_strategy
 from fiona.errors import TransformError
 from fiona.model import Geometry
 
@@ -64,7 +63,6 @@ def _transform(src, dst, xs, ys):
     n = len(xs)
     x = <double *>_cpl.CPLMalloc(n*sizeof(double))
     y = <double *>_cpl.CPLMalloc(n*sizeof(double))
-    z = <double *>_cpl.CPLMalloc(n*sizeof(double))
 
     for i in range(n):
         x[i] = xs[i]
@@ -85,7 +83,20 @@ def _transform(src, dst, xs, ys):
 
     _cpl.CPLFree(x)
     _cpl.CPLFree(y)
-    OCTDestroyCoordinateTransformation(transform)
+
+
+    # GDAL caches the transform on delete, and 
+    # has bug in versions <= 3.13.4. Coordinate epochs
+    # were not considered in forming cache keys.
+    # 
+    # To work around, let's not destroy the transform
+    # if its CRS have coordinate epochs attached.
+    # We trade a memory leak for a reliable cache.
+    if get_gdal_version_tuple() <= (3, 14, 3) and (src.get_coord_epoch() or dst.get_coord_epoch()):
+        pass
+    else:
+        OCTDestroyCoordinateTransformation(transform)
+
     return res_xs, res_ys
 
 

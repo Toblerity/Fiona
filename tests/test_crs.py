@@ -231,7 +231,6 @@ def test_transform_coord_epoch_noop():
     assert y == pytest.approx(-30, abs=1e-10)
 
 
-@pytest.mark.xfail(reason="Coordinate shift not applied for unknown reason")
 def test_transform_coord_epoch():
     crs_1 = CRS.from_epsg(7844)
     crs_2 = CRS.from_epsg(9000)
