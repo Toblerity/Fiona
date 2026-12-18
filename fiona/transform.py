@@ -4,6 +4,7 @@ from warnings import warn
 
 from fiona._transform import _transform, _transform_geom
 from fiona.compat import DICT_TYPES
+from fiona.crs import CRS
 from fiona.errors import FionaDeprecationWarning
 from fiona.model import decode_object, Geometry
 
@@ -13,12 +14,12 @@ def transform(src_crs, dst_crs, xs, ys):
 
     Parameters
     ----------
-    src_crs: str or dict
+    src_crs: CRS, str, or dict
         A string like 'EPSG:4326' or a dict of proj4 parameters like
         {'proj': 'lcc', 'lat_0': 18.0, 'lat_1': 18.0, 'lon_0': -77.0}
         representing the coordinate reference system on the "source"
         or "from" side of the transformation.
-    dst_crs: str or dict
+    dst_crs: CRS, str, or dict
         A string or dict representing the coordinate reference system
         on the "destination" or "to" side of the transformation.
     xs: sequence of float
@@ -42,7 +43,11 @@ def transform(src_crs, dst_crs, xs, ys):
     ([957097.0952383667], [378940.8419189212])
 
     """
-    # Function is implemented in the _transform C extension module.
+    if not isinstance(src_crs, CRS):
+        src_crs = CRS.from_user_input(src_crs)
+    if not isinstance(dst_crs, CRS):
+        dst_crs = CRS.from_user_input(dst_crs)
+
     return _transform(src_crs, dst_crs, xs, ys)
 
 
@@ -58,12 +63,12 @@ def transform_geom(
 
     Parameters
     ----------
-    src_crs: str or dict
+    src_crs: CRS, str, or dict
         A string like 'EPSG:4326' or a dict of proj4 parameters like
         {'proj': 'lcc', 'lat_0': 18.0, 'lat_1': 18.0, 'lon_0': -77.0}
         representing the coordinate reference system on the source or
         side of the transformation.
-    dst_crs: str or dict
+    dst_crs: CRS, str, or dict
         A string or dict representing the coordinate reference system on
         the destination side of the transformation.
     geom: obj
@@ -101,6 +106,11 @@ def transform_geom(
             "The precision keyword argument is deprecated and will be removed in 2.0",
             FionaDeprecationWarning,
         )
+
+    if not isinstance(src_crs, CRS):
+        src_crs = CRS.from_user_input(src_crs)
+    if not isinstance(dst_crs, CRS):
+        dst_crs = CRS.from_user_input(dst_crs)
 
     # Function is implemented in the _transform C extension module.
     if isinstance(geom, (Geometry,) + DICT_TYPES):
