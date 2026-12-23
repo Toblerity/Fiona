@@ -1365,8 +1365,9 @@ cdef class WritingSession(Session):
             cogr_driver = exc_wrap_pointer(GDALGetDriverByName(driver_c))
 
             cogr_ds = NULL
-            if not CPLCheckForFile(path_c, NULL):
-                log.debug("File doesn't exist. Creating a new one...")
+            # Updating an existing GeoJSON sequence appends instead of overwriting.
+            if collection.driver == "GeoJSONSeq" or not CPLCheckForFile(path_c, NULL):
+                log.debug("Creating a new dataset")
                 with Env(GDAL_VALIDATE_CREATION_OPTIONS="NO"):
                     cogr_ds = gdal_create(cogr_driver, path_c, kwargs)
 
