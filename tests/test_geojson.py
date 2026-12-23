@@ -101,6 +101,27 @@ def test_json_overwrite(tmpdir):
         assert feature.properties["other"] == "Three"
 
 
+@pytest.mark.skipif(
+    not fiona.drvsupport._driver_supports_mode("GeoJSONSeq", "a"),
+    reason="GeoJSONSeq append support is required",
+)
+def test_geojsonseq_overwrite_and_append(tmp_path):
+    path = tmp_path / "points.geojsonl"
+    schema = {"geometry": "Point", "properties": {"value": "int"}}
+    for mode, values in (("w", (0, 1)), ("w", (2, 3)), ("a", (4,))):
+        with fiona.open(path, mode, driver="GeoJSONSeq", schema=schema) as dst:
+            for value in values:
+                dst.write(
+                    {
+                        "geometry": {"type": "Point", "coordinates": (value, 0)},
+                        "properties": {"value": value},
+                    }
+                )
+
+    with fiona.open(path) as src:
+        assert [feature.properties["value"] for feature in src] == [2, 3, 4]
+
+
 def test_json_overwrite_invalid(tmpdir):
     """Overwrite an existing file that isn't a valid GeoJSON"""
 
