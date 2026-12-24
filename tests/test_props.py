@@ -194,3 +194,34 @@ def test_json_prop_decode_non_geojson_driver():
     e = json.loads(actual["properties"]["ulc"])
     assert e == a
     assert actual["properties"]["tricky"].startswith("{")
+
+
+def test_read_single_precision_property(tmp_path):
+    path = tmp_path / "stations.json"
+    path.write_text(
+        json.dumps(
+            {
+                "geometryType": "esriGeometryPoint",
+                "fields": [
+                    {"name": "mile", "type": "esriFieldTypeSingle"},
+                    {"name": "height", "type": "esriFieldTypeDouble"},
+                ],
+                "features": [
+                    {
+                        "attributes": {"mile": 2.25, "height": 1.0000000000000002},
+                        "geometry": {"x": 1, "y": 2},
+                    },
+                    {
+                        "attributes": {"mile": None, "height": 10.5},
+                        "geometry": {"x": 3, "y": 4},
+                    },
+                ],
+            }
+        )
+    )
+    with fiona.open(path) as src:
+        assert src.schema["properties"] == {"mile": "float", "height": "float"}
+        assert [dict(f.properties) for f in src] == [
+            {"mile": 2.25, "height": 1.0000000000000002},
+            {"mile": None, "height": 10.5},
+        ]
