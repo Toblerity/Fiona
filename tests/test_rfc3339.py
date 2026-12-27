@@ -31,7 +31,7 @@ class TestTimeParse:
         assert parse_time("10:11:12.42") == (0, 0, 0, 10, 11, 12, 0.42*1000000, None)
 
     def test_hhmmssz(self):
-        assert parse_time("10:11:12Z") == (0, 0, 0, 10, 11, 12, 0.0, None)
+        assert parse_time("10:11:12Z") == (0, 0, 0, 10, 11, 12, 0.0, 0)
 
     def test_hhmmssoff(self):
         assert parse_time("10:11:12-01:30") == (0, 0, 0, 10, 11, 12, 0.0, -90)
@@ -60,6 +60,11 @@ class TestDatetimeParse:
         assert (
             parse_datetime("2012-01-29T10:11:12-01:30") ==
             (2012, 1, 29, 10, 11, 12, 0.0, -90))
+
+    def test_yyyymmddTZ3(self):
+        assert (
+            parse_datetime("2012-01-29T10:11:12Z") ==
+            (2012, 1, 29, 10, 11, 12, 0.0, 0))
 
     def test_error(self):
         with pytest.raises(ValueError):
