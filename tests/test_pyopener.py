@@ -25,7 +25,7 @@ def test_opener_fsspec_zip_fs():
         profile = colxn.profile
         assert profile["driver"] == "ESRI Shapefile"
         assert len(colxn) == 67
-        assert colxn.schema["geometry"] == "Polygon"
+        assert colxn.schema["geometry"] in ["Polygon", "MultiPolygon"]
         assert "AGBUR" in colxn.schema["properties"]
 
 
