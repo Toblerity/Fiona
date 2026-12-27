@@ -46,7 +46,9 @@ def parse_time(text):
     g = group_accessor(match)
     log.debug("Match groups: %s", match.groups())
 
-    if g.group(8) == '-':
+    if g.group(7) == "Z":
+        tz = 0
+    elif g.group(8) == '-':
         tz = -1.0 * (int(g.group(9)) * 60 + int(g.group(11)))
     elif g.group(8) == '+':
         tz = int(g.group(9)) * 60 + int(g.group(11))
@@ -104,7 +106,9 @@ def parse_datetime(text):
     g = group_accessor(match)
     log.debug("Match groups: %s", match.groups())
 
-    if g.group(14) == '-':
+    if g.group(13) == "Z":
+        tz = 0
+    elif g.group(14) == '-':
         tz = -1.0 * (int(g.group(15)) * 60 + int(g.group(17)))
     elif g.group(14) == '+':
         tz = int(g.group(15)) * 60 + int(g.group(17))
