@@ -390,7 +390,9 @@ cdef class JSONField(AbstractField):
 
         try:
             return json.loads(val)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError as error:
+            warnings.warn(f"JSON field value not decoded, returning as string: {val=}, {error=}", FeatureWarning)
+            log.info("JSON field value not decoded, returning as string: val=%r, error=%r", val, error)
             return val
 
     cdef set(self, OGRFeatureH feature, int i, object value, object kwds):
