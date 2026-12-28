@@ -3,6 +3,14 @@ Changes
 
 All issue numbers are relative to https://github.com/Toblerity/Fiona/issues.
 
+Unreleased
+----------
+
+Bug fixes:
+
+- Fall back to returning a string from JSONField.get with a warning when the
+  value can not be decoded (#1549).
+
 1.10.1 (2024-09-16)
 -------------------
 

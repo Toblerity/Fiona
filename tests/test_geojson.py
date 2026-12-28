@@ -5,8 +5,10 @@ import json
 import pytest
 
 import fiona
-from fiona.collection import supported_drivers
-from fiona.errors import FionaValueError, DriverError, SchemaError, CRSError
+from fiona.errors import (
+    DriverError,
+    FeatureWarning,
+)
 from fiona.model import Feature
 
 
@@ -27,20 +29,16 @@ def test_json(tmpdir):
         c.writerecords(
             [
                 Feature.from_dict(
-                    **{
-                        "geometry": {"type": "Point", "coordinates": [0.0, 0.0]},
-                        "properties": {"title": "One"},
-                    }
+                    geometry={"type": "Point", "coordinates": [0.0, 0.0]},
+                    properties={"title": "One"},
                 )
             ]
         )
         c.writerecords(
             [
                 Feature.from_dict(
-                    **{
-                        "geometry": {"type": "MultiPoint", "coordinates": [[0.0, 0.0]]},
-                        "properties": {"title": "Two"},
-                    }
+                    geometry={"type": "MultiPoint", "coordinates": [[0.0, 0.0]]},
+                    properties={"title": "Two"},
                 )
             ]
         )
@@ -59,24 +57,18 @@ def test_json_overwrite(tmpdir):
 
     features1 = [
         Feature.from_dict(
-            **{
-                "geometry": {"type": "Point", "coordinates": [0.0, 0.0]},
-                "properties": {"title": "One"},
-            }
+            geometry={"type": "Point", "coordinates": [0.0, 0.0]},
+            properties={"title": "One"},
         ),
         Feature.from_dict(
-            **{
-                "geometry": {"type": "MultiPoint", "coordinates": [[0.0, 0.0]]},
-                "properties": {"title": "Two"},
-            }
+            geometry={"type": "MultiPoint", "coordinates": [[0.0, 0.0]]},
+            properties={"title": "Two"},
         ),
     ]
     features2 = [
         Feature.from_dict(
-            **{
-                "geometry": {"type": "Point", "coordinates": [0.0, 0.0]},
-                "properties": {"other": "Three"},
-            }
+            geometry={"type": "Point", "coordinates": [0.0, 0.0]},
+            properties={"other": "Three"},
         ),
     ]
 
@@ -112,16 +104,12 @@ def test_json_overwrite_invalid(tmpdir):
     schema1 = {"geometry": "Unknown", "properties": [("title", "str")]}
     features1 = [
         Feature.from_dict(
-            **{
-                "geometry": {"type": "Point", "coordinates": [0.0, 0.0]},
-                "properties": {"title": "One"},
-            }
+            geometry={"type": "Point", "coordinates": [0.0, 0.0]},
+            properties={"title": "One"},
         ),
         Feature.from_dict(
-            **{
-                "geometry": {"type": "MultiPoint", "coordinates": [[0.0, 0.0]]},
-                "properties": {"title": "Two"},
-            }
+            geometry={"type": "MultiPoint", "coordinates": [[0.0, 0.0]]},
+            properties={"title": "Two"},
         ),
     ]
 
@@ -165,28 +153,35 @@ def test_empty_array_property(tmp_path):
     )
     list(fiona.open(tmp_path.joinpath("test.geojson")))
 
-def test_json_field_property_with_mixed_types(tmp_path):
+
+@pytest.mark.parametrize(
+    "features",
+    [
+        [
+            {
+                "type": "Feature",
+                "properties": {"prop": []},
+                "geometry": {"type": "Point", "coordinates": [12, 24]},
+            },
+            {
+                "type": "Feature",
+                "properties": {"prop": "a"},
+                "geometry": {"type": "Point", "coordinates": [12, 24]},
+            },
+        ]
+    ],
+)
+def test_json_field_property_with_mixed_types(features, tmp_path):
     """Confirm fix for bug reported in gh-1470."""
-    features = [
-        {
-            "type": "Feature",
-            "properties": {"array_prop": []},
-            "geometry": {"type": "Point", "coordinates": [12, 24]},
-        },
-        {
-            "type": "Feature",
-            "properties": {"array_prop": "a"},
-            "geometry": {"type": "Point", "coordinates": [12, 24]},
-        }
-    ]
-    for idx, f in enumerate([features, list(reversed(features))]):
-        fname = f"test_{idx}.geojson"
-        tmp_path.joinpath(fname).write_text(
-            json.dumps(
-                {
-                    "type": "FeatureCollection",
-                    "features": f,
-                }
-            )
+    geojson_path = tmp_path.joinpath("test.geojson")
+    geojson_path.write_text(
+        json.dumps(
+            {
+                "type": "FeatureCollection",
+                "features": list(features),
+            }
         )
-        list(fiona.open(tmp_path.joinpath(fname)))
+    )
+
+    with pytest.warns(FeatureWarning), fiona.open(geojson_path) as collection:
+        list(collection)

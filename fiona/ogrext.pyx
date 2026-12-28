@@ -671,6 +671,7 @@ cdef class FeatureBuilder:
                         )
                         continue
 
+                log.debug("Getting feature property: key=%r, i=%r, getter=%r", key, i, getter)
                 props[key] = getter.get(feature, i, {"encoding": encoding})
 
         cdef void *cogr_geometry = NULL
