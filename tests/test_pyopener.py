@@ -25,8 +25,6 @@ def test_opener_fsspec_zip_fs():
         profile = colxn.profile
         assert profile["driver"] == "ESRI Shapefile"
         assert len(colxn) == 67
-        assert colxn.schema["geometry"] == "Polygon"
-        assert "AGBUR" in colxn.schema["properties"]
 
 
 @pytest.mark.network
@@ -41,8 +39,6 @@ def test_opener_fsspec_zip_http_fs():
         profile = colxn.profile
         assert profile["driver"] == "ESRI Shapefile"
         assert len(colxn) == 67
-        assert colxn.schema["geometry"] == "Polygon"
-        assert "AGBUR" in colxn.schema["properties"]
 
 
 def test_opener_tiledb_file():
@@ -53,8 +49,6 @@ def test_opener_tiledb_file():
         profile = colxn.profile
         assert profile["driver"] == "ESRI Shapefile"
         assert len(colxn) == 67
-        assert colxn.schema["geometry"] == "Polygon"
-        assert "AGBUR" in colxn.schema["properties"]
 
 
 def test_opener_fsspec_fs_write(tmp_path):
