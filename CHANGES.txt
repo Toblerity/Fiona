@@ -8,6 +8,8 @@ Unreleased
 
 Bug fixes:
 
+- Use proper mode_t, size_t, and time_t types in the VSIStatBufL definition
+  (#).
 - Fall back to returning a string from JSONField.get with a warning when the
   value can not be decoded (#1549).
 

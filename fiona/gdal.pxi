@@ -1,6 +1,9 @@
 # GDAL API definitions.
 
 from libc.stdio cimport FILE
+from libc.time cimport time_t
+from posix.types cimport mode_t
+
 
 cdef extern from "gdal_version.h":
     int    GDAL_COMPUTE_VERSION(int maj, int min, int rev)
@@ -60,9 +63,9 @@ cdef extern from "cpl_vsi.h" nogil:
     ctypedef unsigned long long vsi_l_offset
     ctypedef FILE VSILFILE
     ctypedef struct VSIStatBufL:
-        long st_size
-        long st_mode
-        int st_mtime
+        size_t st_size
+        mode_t st_mode
+        time_t st_mtime
     ctypedef enum VSIRangeStatus:
         VSI_RANGE_STATUS_UNKNOWN,
         VSI_RANGE_STATUS_DATA,

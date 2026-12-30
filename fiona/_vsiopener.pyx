@@ -618,7 +618,7 @@ class _FilesystemContainer(FileContainer):
         return [item if isinstance(item, str) else item["filename"] for item in self._obj.ls(path)]
     def mtime(self, path):
         try:
-            mtime = int(self._obj.modified(path).timestamp())
+            mtime = self._obj.modified(path).timestamp()
         except NotImplementedError:
             mtime = 0
         return mtime
