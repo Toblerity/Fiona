@@ -5,8 +5,10 @@ import pytest
 from .conftest import requires_gdal33
 
 from fiona import crs
+from fiona.crs import CRS
 from fiona.env import Env
 from fiona.errors import CRSError, FionaDeprecationWarning
+from fiona.transform import transform
 
 
 def test_proj_keys():
@@ -185,3 +187,54 @@ AUTHORITY["EPSG","5713"]]]
 """
     val = crs.CRS.from_wkt(wkt)
     assert val.wkt.startswith("COMPD_CS")
+
+
+@pytest.mark.parametrize(
+    ["code", "test"],
+    [(9990, True), (26913, False)]
+)
+def test_is_dynamic(code, test):
+    """Discriminate between dynamic and static CRS."""
+    assert crs.CRS.from_epsg(code).is_dynamic == test
+
+
+def test_get_coord_epoch_none():
+    """Expect no coordinate epoch on a new CRS."""
+    obj = crs.CRS.from_epsg(9990)
+    assert obj.get_coord_epoch() is None
+
+
+def test_round_trip_coord_epoch():
+    """Coordinate epoch round trip is correct."""
+    obj = crs.CRS.from_epsg(9990)
+    obj.set_coord_epoch(2026.9)
+    assert obj.get_coord_epoch() == 2026.9
+
+
+@pytest.mark.parametrize(
+    ["value", "error"],
+    [("lol", ValueError), ({}, TypeError)]
+)
+def test_set_coord_epoch_error(value, error):
+    """Advertised exceptions are raised when the input won't float."""
+    obj = crs.CRS.from_epsg(9990)
+    with pytest.raises(error):
+        obj.set_coord_epoch(value)
+
+
+def test_transform_coord_epoch_noop():
+    crs_1 = CRS.from_epsg(7844)
+    crs_2 = CRS.from_epsg(9000)
+    crs_2.set_coord_epoch(2020.0)
+    ([x], [y]) = transform(crs_1, crs_2, [150.0], [-30.0])
+    assert x == pytest.approx(150, abs=1e-10)
+    assert y == pytest.approx(-30, abs=1e-10)
+
+
+def test_transform_coord_epoch():
+    crs_1 = CRS.from_epsg(7844)
+    crs_2 = CRS.from_epsg(9000)
+    crs_2.set_coord_epoch(2030.0)
+    ([x], [y]) = transform(crs_1, crs_2, [150.0], [-30.0])
+    assert y == pytest.approx(-29.9999950478, abs=1e-10)
+    assert x == pytest.approx(150.0000022212, abs=1e-10)

@@ -9,10 +9,9 @@ import warnings
 from collections import UserDict
 
 from fiona cimport _cpl, _csl, _geometry
-from fiona.crs cimport OGRSpatialReferenceH, osr_set_traditional_axis_mapping_strategy
-
+from fiona._env import get_gdal_version_tuple
 from fiona.compat import DICT_TYPES
-from fiona.crs import CRS
+from fiona.crs cimport CRS, OGRSpatialReferenceH, osr_set_traditional_axis_mapping_strategy
 from fiona.errors import TransformError
 from fiona.model import Geometry
 
@@ -39,48 +38,40 @@ class NullHandler(logging.Handler):
 log.addHandler(NullHandler())
 
 
-cdef void *_crs_from_crs(object crs):
-    cdef char *wkt_c = NULL
-    cdef OGRSpatialReferenceH osr = NULL
-    osr = OSRNewSpatialReference(NULL)
+def _transform(src, dst, xs, ys):
+    """Create a transformer and use it.
 
-    if osr == NULL:
-        raise ValueError("NULL spatial reference")
+    Parameters
+    ----------
+    src : CRS
+        The CRS, with epoch, possibly, of the input coordinates.
+    dst : CRS
+        The CRS to transform to.
+    xs : list[float]
+        Input x coordinates.
+    ys : list[float]
+        Input y coordinates.
 
-    params = []
-
-    wkt = CRS.from_user_input(crs).to_wkt()
-
-    wkt_b = wkt.encode('utf-8')
-    wkt_c = wkt_b
-    OSRSetFromUserInput(osr, wkt_c)
-
-    osr_set_traditional_axis_mapping_strategy(osr)
-    return osr
-
-
-def _transform(src_crs, dst_crs, xs, ys):
+    """
     cdef double *x
     cdef double *y
-    cdef char *proj_c = NULL
-    cdef OGRSpatialReferenceH src = NULL
-    cdef OGRSpatialReferenceH dst = NULL
-    cdef void *transform = NULL
+    cdef OGRCoordinateTransformationH transform
     cdef int i
 
     assert len(xs) == len(ys)
 
-    src = _crs_from_crs(src_crs)
-    dst = _crs_from_crs(dst_crs)
-
     n = len(xs)
     x = <double *>_cpl.CPLMalloc(n*sizeof(double))
     y = <double *>_cpl.CPLMalloc(n*sizeof(double))
+
     for i in range(n):
         x[i] = xs[i]
         y[i] = ys[i]
 
-    transform = OCTNewCoordinateTransformation(src, dst)
+    transform = OCTNewCoordinateTransformation(
+        <OGRSpatialReferenceH>((<CRS>src)._osr),
+        <OGRSpatialReferenceH>((<CRS>dst)._osr)
+    )
     res = OCTTransform(transform, n, x, y, NULL)
 
     res_xs = [0]*n
@@ -92,9 +83,20 @@ def _transform(src_crs, dst_crs, xs, ys):
 
     _cpl.CPLFree(x)
     _cpl.CPLFree(y)
-    OCTDestroyCoordinateTransformation(transform)
-    OSRRelease(src)
-    OSRRelease(dst)
+
+
+    # GDAL caches the transform on delete, and 
+    # has bug in versions <= 3.13.4. Coordinate epochs
+    # were not considered in forming cache keys.
+    # 
+    # To work around, let's not destroy the transform
+    # if its CRS have coordinate epochs attached.
+    # We trade a memory leak for a reliable cache.
+    if get_gdal_version_tuple() <= (3, 14, 3) and (src.get_coord_epoch() or dst.get_coord_epoch()):
+        pass
+    else:
+        OCTDestroyCoordinateTransformation(transform)
+
     return res_xs, res_ys
 
 
@@ -128,25 +130,21 @@ cdef object _transform_single_geom(
     return out_geom
 
 
-def _transform_geom(src_crs, dst_crs, geom, antimeridian_cutting, antimeridian_offset, precision):
+def _transform_geom(src, dst, geom, antimeridian_cutting, antimeridian_offset, precision):
     """Return transformed geometries.
 
     """
-    cdef char *proj_c = NULL
-    cdef char *key_c = NULL
-    cdef char *val_c = NULL
     cdef char **options = NULL
-    cdef OGRSpatialReferenceH src = NULL
-    cdef OGRSpatialReferenceH dst = NULL
     cdef void *transform = NULL
     cdef OGRGeometryFactory *factory = NULL
 
-    if not all([src_crs, dst_crs]):
+    if not all([src, dst]):
         raise RuntimeError("Must provide a source and destination CRS.")
 
-    src = _crs_from_crs(src_crs)
-    dst = _crs_from_crs(dst_crs)
-    transform = OCTNewCoordinateTransformation(src, dst)
+    transform = OCTNewCoordinateTransformation(
+        <OGRSpatialReferenceH>((<CRS>src)._osr),
+        <OGRSpatialReferenceH>((<CRS>dst)._osr)
+    )
 
     # Transform options.
     options = _csl.CSLSetNameValue(
@@ -176,9 +174,6 @@ def _transform_geom(src_crs, dst_crs, geom, antimeridian_cutting, antimeridian_o
 
     if options != NULL:
         _csl.CSLDestroy(options)
-
-    OSRRelease(src)
-    OSRRelease(dst)
 
     return out_geom
 

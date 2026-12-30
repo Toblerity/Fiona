@@ -1104,50 +1104,36 @@ cdef class Session:
         CRS
 
         """
-        wkt = self.get_crs_wkt()
-        if not wkt:
-            return CRS()
-        else:
-            return CRS.from_user_input(wkt)
-
-    def get_crs_wkt(self):
-        cdef char *proj_c = NULL
-        cdef void *cogr_crs = NULL
+        cdef OGRSpatialReferenceH osr, layer_osr = NULL
 
         if self.cogr_layer == NULL:
             raise ValueError("Null layer")
 
         try:
-            cogr_crs = exc_wrap_pointer(OGR_L_GetSpatialRef(self.cogr_layer))
-
+            layer_osr = exc_wrap_pointer(OGR_L_GetSpatialRef(self.cogr_layer))
         # TODO: we don't intend to use try/except for flow control
         # this is a work around for a GDAL issue.
         except FionaNullPointerError:
-            log.debug("Layer has no coordinate system")
+            log.info("Layer has no coordinate system")
         except fiona._err.CPLE_OpenFailedError as exc:
             log.debug("A support file wasn't opened. See the preceding ERROR level message.")
-            cogr_crs = OGR_L_GetSpatialRef(self.cogr_layer)
+            layer_osr = OGR_L_GetSpatialRef(self.cogr_layer)
             log.debug("Called OGR_L_GetSpatialRef() again without error checking.")
-            if cogr_crs == NULL:
+            if layer_osr == NULL:
                 raise exc
 
-        if cogr_crs is not NULL:
-            log.debug("Got coordinate system")
+        crs = CRS()
 
-            try:
-                OSRExportToWkt(cogr_crs, &proj_c)
-                if proj_c == NULL:
-                    raise ValueError("Null projection")
-                proj_b = proj_c
-                crs_wkt = proj_b.decode('utf-8')
+        if layer_osr != NULL:
+            osr = crs._osr
+            crs._osr = OSRClone(layer_osr)
+            OSRDestroySpatialReference(osr)
 
-            finally:
-                CPLFree(proj_c)
-                return crs_wkt
+        return crs
 
-        else:
-            log.debug("Projection not found (cogr_crs was NULL)")
-            return ""
+    def get_crs_wkt(self):
+        crs = self.get_crs()
+        return crs.to_wkt()
 
     def get_extent(self):
         cdef OGREnvelope extent

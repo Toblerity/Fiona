@@ -60,25 +60,32 @@ cdef class CRS:
 
     CRS objects may be created by passing PROJ parameters as keyword
     arguments to the standard constructor or by passing EPSG codes, PROJ
-    mappings, PROJ strings, or WKT strings to the from_epsg, from_dict,
-    from_string, or from_wkt static methods.
+    mappings, PROJ strings, or WKT strings to the from_epsg(),
+    from_dict(), from_string(), or from_wkt() static methods.
+
+    A coordinate epoch may also be attached to a CRS.  This is the
+    coordinate epoch of a specific observation or dataset within
+    a time-dependent, dynamic, reference system. It is not necessarily
+    the date of data collection. This attribute is not preserved when
+    a CRS is copied or serialized to WKT or PROJ4.
 
     Examples
     --------
 
-    The from_dict method takes PROJ parameters as keyword arguments.
-
-    >>> crs = CRS.from_dict(proj="aea")
-
     EPSG codes may be used with the from_epsg method.
 
     >>> crs = CRS.from_epsg(3005)
+
+    The from_dict method takes PROJ parameters as keyword arguments.
+
+    >>> crs = CRS.from_dict(proj="aea")
 
     The from_string method takes a variety of input.
 
     >>> crs = CRS.from_string("EPSG:3005")
 
     """
+
     def __init__(self, initialdata=None, **kwargs):
         """Make a CRS from a PROJ dict or mapping.
 
@@ -106,6 +113,34 @@ cdef class CRS:
             self._data = tmp.data
             self._epsg = tmp._epsg
 
+    def get_coord_epoch(self):
+        """Get the coordinate epoch that may be attached to the CRS.
+
+        The coordinate epoch is expressed as a decimal year.
+
+        Returns
+        -------
+        float or None
+
+        """
+        return OSRGetCoordinateEpoch(self._osr) or None
+
+    def set_coord_epoch(self, epoch):
+        """Attach a coordinate epoch.
+
+        Parameters
+        ----------
+        epoch: float
+            Coordinate epoch expressed as a decimal year.
+
+        Raises
+        ------
+        TypeError or ValueError
+            If epoch can not be converted to a float.
+
+        """
+        return OSRSetCoordinateEpoch(self._osr, float(epoch))
+
     @property
     def data(self):
         """A PROJ4 dict representation of the CRS.
@@ -113,6 +148,12 @@ cdef class CRS:
         if not self._data:
             self._data = self.to_dict()
         return self._data
+
+    @property
+    def is_dynamic(self):
+        """True if the CRS may change with time, with a coordinate epoch
+        as qualifier."""
+        return OSRIsDynamic(self._osr)
 
     @property
     def is_valid(self):
@@ -487,8 +528,8 @@ cdef class CRS:
         cdef int *confidences = NULL
         cdef int num_matches = 0
         cdef int i = 0
-        cdef char *c_code = NULL
-        cdef char *c_name = NULL
+        cdef const char *c_code = NULL
+        cdef const char *c_name = NULL
 
         results = defaultdict(list)
 
@@ -584,7 +625,8 @@ cdef class CRS:
         else:
             osr_set_traditional_axis_mapping_strategy(obj._osr)
             obj._epsg = code
-            return obj
+
+        return obj
 
     @staticmethod
     def from_proj4(proj):
@@ -960,8 +1002,8 @@ cdef class CRS:
         cdef int *confidences = NULL
         cdef int num_matches = 0
         cdef int i = 0
-        cdef char *c_code = NULL
-        cdef char *c_name = NULL
+        cdef const char *c_code = NULL
+        cdef const char *c_name = NULL
 
         results = defaultdict(list)
 
