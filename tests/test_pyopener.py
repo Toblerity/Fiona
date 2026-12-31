@@ -1,5 +1,6 @@
 """Tests of the Python opener VSI plugin."""
 
+from datetime import datetime
 import io
 import os
 
@@ -194,6 +195,20 @@ def test_opener_interface():
 
     listing = fiona.listdir("tests/data", opener=CustomContainer())
     assert len(listing) >= 33
+    assert set(
+        ["coutwildrnp.shp", "coutwildrnp.dbf", "coutwildrnp.shx", "coutwildrnp.prj"]
+    ) & set(listing)
+
+
+def test_opener_interface_year_2038(data):
+    """The year 2038 problem is avoided for st_mtime."""
+    # Send coutwildrnp.shp far into the future.
+    ts = datetime.fromisoformat("2039-01-01").timestamp()
+    os.utime(data / "coutwildrnp.shp", times=(ts, ts))
+
+    fs = fsspec.filesystem("file")
+    listing = fiona.listdir(data, opener=fs)
+    assert len(listing) >= 4
     assert set(
         ["coutwildrnp.shp", "coutwildrnp.dbf", "coutwildrnp.shx", "coutwildrnp.prj"]
     ) & set(listing)
